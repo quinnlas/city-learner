@@ -9,27 +9,6 @@ https://www.reddit.com/r/openstreetmap/comments/q7veog/what_determines_which_poi
 
 The APIs related to OSM are very unintuitive. I have found it useful to go to the [main site](https://www.openstreetmap.org/), right click, select `Query features` and then explore the relationships between the different data types that come up. From there, attempt to put something that works into the wizard at [Overpass Turbo](https://overpass-turbo.eu/). The visualization should tell you if you got the right thing, but the `Data` tab is also useful. The query that Overpass Turbo gives you can be sent to the [Overpass API](<https://wiki.openstreetmap.org/wiki/Overpass_API#Quick_Start_(60_seconds):_for_Developers/Programmers>).
 
-# Background
-
-## Zoom Levels
-
-Zoom levels are not inherently part of OSM data. However, the main site determines what to show at each zoom level from an official set of stylesheets, so that's what I will start with. This is found here: https://github.com/gravitystorm/openstreetmap-carto. So if you look at the main site in the network requests part of dev tools, you will see that it is loading images from URLs like this: https://tile.openstreetmap.org/11/494/738.png. Notice that the first part of the route is "11", this is the zoom level. A lower number means you are zoomed out. However, I'm not going to use the zoom level as it's somewhat arbitrary.
-
-## Better than zoom levels
-
-The data in OSM is already tiered. So for roads, for example, there are different levels depending on the value of the `highway` key: https://wiki.openstreetmap.org/wiki/Key:highway
-So that gives us the order:
-
--   motorway
--   trunk
--   primary
--   secondary
--   tertiary
--   unclassified
--   residential
-
-Now these can give a lot of random small roads, like a service road for a highway listed at the motorway level. So I think the best way to handle this is to sort the ways by number of nodes.
-
 # OSM Notes
 
 These are some general notes about OSM that are relevant to this project.
@@ -73,3 +52,51 @@ This is a service used primarily for complex read-only querying. The main OSM AP
 There are many layers to the Overpass API, but the basic idea is that you submit a query written in "Overpass QL" and get a result back. Overpass QL is documented here: https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL
 
 One important note is that there is a difference between the `out:` setting and the `out` statement in Overpass QL. `out:` controls the format of the data (this project always uses JSON) and `out` controls which data about each OSM element is provided.
+
+# Project Notes
+
+## Grouping roads
+
+What we typically think of as one road can exist in the OSM database as multiple `ways`. Therefore, we need to group them according to name. However, sometimes these ways have different `highway:` values. So if the user is filtering out some of these, we need to handle this intelligently. I think it is best to track each `highway:` value (or road type) for the road and display it if any of them are checked.
+
+How this is done is, when the front end gets the json from the backend (which comes straight from Overpass API), it will look like this:
+
+```json
+[
+    {
+    "type": "way",
+    /*...*/
+    "tags": {
+      "highway": "unclassified",
+      "name": "Northeast Alden Avenue"
+    }
+  },
+  {
+    "type": "way",
+    /*...*/
+    "tags": {
+      "highway": "residential",
+      "name": "Northeast Alden Avenue",
+    }
+  }
+]
+```
+
+So the osm tool should group the data into before passing it to the Map component. Each road will have an array of types:
+```json
+{
+    // all types for the current city
+    "types": ["unclassified", "residential", "primary", "..."],
+    "roads": [
+        {
+            "name": "Northeast Alden Avenue",
+            "types": ["unclassified", "residential"],
+            "ways": [
+                // straight OSM data
+            ]
+        }
+    ]
+}
+```
+
+Then each road can be a `<g>` tag within the SVG map, and each `way` is a `<polyline>`.

@@ -10,6 +10,42 @@ export function getCityBorders(relID) {
   return osm("borders?relID=" + relID)
 }
 
+function processOSMRoads(osmRoads) {
+  // see OSM.md for schema notes
+  const types = []
+  const roadInfo = {}
+  const unnamedWays = []
+
+  osmRoads.forEach(way => {
+    const type = way.tags.highway
+    if (!types.includes(type)) types.push(type)
+
+    const name = way.tags.name
+
+    if (!name) {
+      unnamedWays.push(way)
+      return
+    }
+
+    if (!roadInfo[name]) {
+      roadInfo[name] = {
+        name,
+        "types": [],
+        "ways": []
+      }
+    }
+
+    if (!roadInfo[name].types.includes(type)) roadInfo[name].types.push(type)
+    roadInfo[name].ways.push(way)
+  })
+
+  return {
+    types,
+    roads: Object.values(roadInfo),
+    unnamedWays
+  }
+}
+
 export async function getRoadsInBBox(bbox) {
   const res = await osm.get('roads/bbox', {
     params: {
@@ -19,15 +55,8 @@ export async function getRoadsInBBox(bbox) {
       maxlon: bbox[3]
     }
   })
-
-  const result = {}
-
-  res.data.elements.forEach(r => {
-    if (!result[r.tags.highway]) result[r.tags.highway] = []
-    result[r.tags.highway].push(r)
-  })
-
-  return result
+  
+  return processOSMRoads(res.data.elements)
 }
 
 export async function getRoadsInArea(osmID) {
@@ -37,13 +66,6 @@ export async function getRoadsInArea(osmID) {
       areaID: osmID + 3600000000
     }
   })
-
-  const result = {}
-
-  res.data.elements.forEach(r => {
-    if (!result[r.tags.highway]) result[r.tags.highway] = []
-    result[r.tags.highway].push(r)
-  })
-
-  return result
+  
+  return processOSMRoads(res.data.elements)
 }
