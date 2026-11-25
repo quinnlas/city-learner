@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { searchCities } from "./tools/nomi"
 import { getCityBorders, getRoadsInArea, getRoadsInBBox } from "./tools/osm"
-import Canvas from "./Canvas"
+import Map from "./Map"
 import "./CityChooser.css"
 
 export default function CityChooser() {
@@ -146,7 +146,7 @@ export default function CityChooser() {
             {/* -10 is to avoid scrollbar, not sure exact amount needed */}
             {/* key is used to reset the component for new cities and avoid bugginess */}
             {showCanvas ? (
-                <Canvas
+                <Map
                     key={cityID}
                     borders={borders}
                     streets={streets}
