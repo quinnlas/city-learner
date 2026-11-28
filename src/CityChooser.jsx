@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { searchCities } from "./tools/nomi"
 import { getCityBorders, getRoadsInArea, getRoadsInBBox } from "./tools/osm"
-import Map from "./Map"
+import Map from "./map/Map"
 import "./CityChooser.css"
 
 export default function CityChooser() {
@@ -9,7 +9,7 @@ export default function CityChooser() {
     const [searchResults, setSearchResults] = useState([])
     const [showSearchResults, setShowSearchResults] = useState(false)
     const [borders, setBorders] = useState(null)
-    const [streets, setStreets] = useState(null)
+    const [roadInfo, setRoadInfo] = useState(null)
     const [justStarted, setJustStarted] = useState(true)
     const [showCanvas, setShowCanvas] = useState(false)
     const [loadingMessage, setLoadingMessage] = useState('')
@@ -44,10 +44,10 @@ export default function CityChooser() {
                 setBorders(borderRes.data.elements[0])
                 
                 // get road data by area
-                setLoadingMessage("Loading city streets (this could take awhile)...")
-                const streets = await getRoadsInArea(result.osm_id)
+                setLoadingMessage("Loading city roads (this could take awhile)...")
+                const roadInfo = await getRoadsInArea(result.osm_id)
                 setLoadingMessage("")
-                setStreets(streets)
+                setRoadInfo(roadInfo)
                 setCityID(result.osm_id)
                 setShowCanvas(true)
                 setSearchResults([])
@@ -70,10 +70,10 @@ export default function CityChooser() {
                 })
 
                 // get road data by bbox
-                setLoadingMessage("Loading city streets (this could take awhile)...")
-                const streets = await getRoadsInBBox(result.boundingbox)
+                setLoadingMessage("Loading city roads (this could take awhile)...")
+                const roadInfo = await getRoadsInBBox(result.boundingbox)
                 setLoadingMessage("")
-                setStreets(streets)
+                setRoadInfo(roadInfo)
                 setCityID(result.osm_id)
                 setShowCanvas(true)
                 setSearchResults([])
@@ -149,7 +149,7 @@ export default function CityChooser() {
                 <Map
                     key={cityID}
                     borders={borders}
-                    streets={streets}
+                    roadInfo={roadInfo}
                     width={1440 - 40 * 2 - 32 * 2}
                     height={843 - 32 * 2 - 10}
                 />

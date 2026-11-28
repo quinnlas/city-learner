@@ -1,10 +1,11 @@
 import { useState } from "react"
+import MapRoad from "./MapRoad"
 
-export default function Map({ borders, streets, width, height }) {
+export default function Map({ borders, roadInfo, width, height }) {
     const initialTypesShown = {}
     
     // hide these by default as it gets cluttered (mostly sidewalks and parking lots)
-    streets.types.forEach(t => initialTypesShown[t] = !['footway', 'service'].includes(t))
+    roadInfo.types.forEach(t => initialTypesShown[t] = !['footway', 'service'].includes(t))
 
     const [typesShown, setTypesShown] = useState(initialTypesShown)
     const [selectedRoad, setSelectedRoad] = useState('')
@@ -57,35 +58,6 @@ export default function Map({ borders, streets, width, height }) {
         return polylines
     }
 
-    function drawStreets() {
-        const groups = []
-
-        // draw named roads
-        for (let road of streets.roads) {
-            // determine if this street should be drawn
-            if (!road.types.some(t => typesShown[t])) continue
-
-            groups.push(<g key={"name:" + road.name} onMouseOver={() => setSelectedRoad(road.name)}>
-                {road.ways.map(way => {
-                    const points = way.geometry.map(convertCoord).map(p => `${p[0]},${p[1]}`).join(' ')
-                    const color = road.name === selectedRoad ? 'green': 'black'
-                    return <polyline key={way.id} strokeWidth="1" fill="none" stroke={color} points={points}/>
-                })}
-            </g>)
-        }
-
-        // draw unnamed ways
-        groups.push(<g key="unnamed">
-            {streets.unnamedWays
-                .filter(way => typesShown[way.tags.highway])
-                .map(way => {
-                    const points = way.geometry.map(convertCoord).map(p => `${p[0]},${p[1]}`).join(' ')
-                    return <polyline key={way.id} strokeWidth="1" fill="none" stroke="black" points={points}/>
-            })}
-        </g>)
-
-        return groups
-    }
 
     return (
         <div style={{ textAlign: "-webkit-center" }}>
@@ -100,7 +72,7 @@ export default function Map({ borders, streets, width, height }) {
                         padding: "5px",
                     }}
                 >
-                    {streets.types.sort().map(t => (<div key={t}>
+                    {roadInfo.types.sort().map(t => (<div key={t}>
                         <input
                             type="checkbox"
                             checked={typesShown[t]}
@@ -111,8 +83,16 @@ export default function Map({ borders, streets, width, height }) {
                     </div>))}
                 </div>
                 <svg style={{ marginTop: "10px", width, height }}>
+                    {/* draw border */}
                     {drawBorder()}
-                    {drawStreets()}
+
+                    {/* draw named roads */}
+                    {roadInfo.roads
+                        .filter(road => road.types.some(t => typesShown[t]))
+                        .map(road => <MapRoad {...road} setSelectedRoad={setSelectedRoad} convertCoord={convertCoord} isSelected={road.name === selectedRoad} key={"name:" + road.name} />)}
+
+                    {/* draw unnamed roads */}
+                    <MapRoad ways={roadInfo.unnamedWays.filter(way => typesShown[way.tags.highway])} convertCoord={convertCoord} />
                 </svg>
             </div>
         </div>
